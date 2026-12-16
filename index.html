@@ -1085,7 +1085,7 @@ function commuterTowardsCity(d){
 function departureDate(d){const s=d.expected||d.scheduled||d.expected_departure_time||d.scheduled_departure_time||d.time;const date=new Date(s);return Number.isFinite(date.getTime())?date:null}
 function scheduledDate(d){const date=new Date(d.scheduled||d.scheduled_departure_time);return Number.isFinite(date.getTime())?date:null}
 function messageText(x){return typeof x==='string'?x:String(x?.message||x?.text||x?.description||x?.consequence||'')}
-function deviations(d){return (Array.isArray(d.deviations)?d.deviations:[]).map(messageText).filter(Boolean)}
+function deviations(d){return (Array.isArray(d.deviations)?d.deviations:[]).map(messageText).filter(t=>t&&!/\b(?:hiss\w*|rulltrapp\w*)\b/i.test(t))}
 // Endast avgångens egen status avgör om den är inställd.
 // Allmänna störningsmeddelanden kan nämna inställda avgångar utan att denna avgång är inställd.
 function isCancelled(d){return d.cancelled===true || /^(?:CANCELLED|CANCELED|CANCEL|INSTÄLLD|INSTÄLLT)$/i.test(String(d.state||'').trim())}
@@ -1339,7 +1339,9 @@ function slRelevant(scope,route,variant){
 function slSeverity(header,details){
   const h=slNorm(header), t=slNorm(details);
   if(/trygghetscentral|kundtjänst|biljettkontroll|resenärsundersökning/.test(h))return 0;
-  if(/\b(hiss|rulltrappa|entré|spärr)\b/.test(h))return 1;
+  // Hallskärmen visar inte rena tillgänglighetsmeddelanden om hissar/rulltrappor.
+  if(/\b(?:hiss\w*|rulltrapp\w*)\b/i.test(h))return 0;
+  if(/\b(entré|spärr)\b/.test(h))return 1;
   if(/\b(trafikstopp|totalstopp|stopp|inställd trafik|trafiken är inställd|ingen trafik|avbrott)\b/.test(h)||/^(?:det är )?stopp i trafiken|trafiken (?:är|står) (?:helt )?stilla|ingen (?:pendeltågs|tunnelbane)?trafik mellan/.test(t))return 3;
   if(/mindre|enstaka|kortare försening/.test(h))return 1;
   if(/större|kraftig|omfattande|glesare|begränsad|ersättningstrafik|ersättningsbuss|inställda|försening|trafikstörning/.test(h)||/större försening|kraftiga försening|flera inställda|ersättningsbuss/.test(t))return 2;
